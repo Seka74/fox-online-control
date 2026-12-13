@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة التحكم المنفصلة — FOX Online Admin</title>
+  <link rel="icon" href="./assets/fox-logo.jpg">
+  <link rel="stylesheet" href="./css/style.css">
+  <script src="./js/lucide.min.js"></script>
+  <script src="./js/fox-seed-services.js"></script>
+  <script src="./js/fox-store-bridge.js"></script>
+  <style>
+    .admin-login{max-width:410px;margin:80px auto;background:var(--surface);border:1px solid var(--border-strong);border-top:3px solid var(--accent);border-radius:10px;padding:28px;text-align:center;}
+    .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:18px 0;}
+    .kpi{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:15px;}
+    .kpi small{color:var(--text-muted);font-size:12px;display:block;}
+    .kpi strong{font-size:24px;font-weight:800;display:block;margin-top:4px;}
+    .adm-tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+    .tbl-wrap{background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow-x:auto;}
+    table{width:100%;border-collapse:collapse;font-size:13px;}
+    th,td{padding:11px 13px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap;}
+    th{background:var(--surface-2);font-size:12px;color:var(--text-muted);}
+    .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;}
+    .b-pending{background:rgba(245,158,11,.16);color:#F59E0B;}
+    .b-in_progress{background:rgba(59,130,246,.16);color:#60A5FA;}
+    .b-completed{background:rgba(16,185,129,.16);color:#34D399;}
+    .b-rejected{background:rgba(239,68,68,.16);color:#F87171;}
+    .kv-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--border);background:var(--surface);}
+    .kv-row:last-child{border-bottom:none;}
+    .img-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;}
+    .img-card img{max-width:100%;max-height:260px;border-radius:6px;margin-top:8px;cursor:zoom-in;}
+    .price-inp{width:82px;padding:5px 8px;border-radius:5px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',monospace;font-weight:700;}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <img src="./assets/fox-logo.jpg" alt="FOX" class="brand-logo">
+        <div>
+          <div class="brand-title"><span class="o">FOX</span> Online Admin</div>
+          <div class="brand-sub">لوحة الإدارة المنفصلة — إدارة الطابور والخدمات والأسعار والعملاء</div>
+        </div>
+      </div>
+      <div class="nav-actions" id="adm-header-actions" style="display:none;">
+        <button type="button" class="btn btn-primary" onclick="refreshAll()">تحديث فوري</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="login-card" class="admin-login">
+      <img src="./assets/fox-logo.jpg" alt="FOX" style="width:56px;height:56px;border-radius:10px;margin-bottom:12px;">
+      <h2 style="margin-bottom:6px;">لوحة التحكم المنفصلة</h2>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">مخصصة لإدارة FOX Online فقط (الرمز الافتراضي <span class="num">1234</span>)</p>
+      <input id="pin-input" type="password" class="num" placeholder="••••" style="width:100%;padding:12px;border-radius:6px;border:1.5px solid var(--border-strong);background:var(--bg);color:var(--text);text-align:center;font-size:20px;letter-spacing:6px;margin-bottom:12px;" onkeydown="if(event.key==='Enter') doLogin()">
+      <button type="button" class="btn btn-primary" style="width:100%;padding:11px;" onclick="doLogin()">دخول الإدارة</button>
+      <div id="login-err" style="color:var(--danger);font-size:12.5px;font-weight:700;margin-top:10px;"></div>
+    </div>
+
+    <div id="adm-app" style="display:none;padding-bottom:40px;">
+      <div class="kpi-grid">
+        <div class="kpi"><small>في الطابور الآن</small><strong class="num" style="color:var(--warning);" id="k-wait">0</strong></div>
+        <div class="kpi"><small>تم تنفيذها</small><strong class="num" style="color:var(--success);" id="k-done">0</strong></div>
+        <div class="kpi"><small>إجمالي الطلبات</small><strong class="num" id="k-total">0</strong></div>
+        <div class="kpi"><small>إجمالي الرسوم</small><strong class="num" style="color:var(--accent);" id="k-rev">0 ج.م</strong></div>
+        <div class="kpi"><small>عدد الخدمات بالموقع</small><strong class="num" style="color:var(--teal);" id="k-srvs">0</strong></div>
+      </div>
+
+      <div class="adm-tabs">
+        <button type="button" class="cat-tab active" id="tbtn-orders" onclick="switchTab('orders')">طابور الطلبات والتنفيذ</button>
+        <button type="button" class="cat-tab" id="tbtn-services" onclick="switchTab('services')">إدارة الخدمات والأسعار (إضافة / تعديل / حذف)</button>
+        <button type="button" class="cat-tab" id="tbtn-customers" onclick="switchTab('customers')">العملاء المسجلين</button>
+      </div>
+
+      <!-- TAB 1: ORDERS & QUEUE -->
+      <section id="pane-orders">
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>الدور</th><th>الكود</th><th>الخدمة</th><th>العميل</th><th>الواتساب</th><th>التحويل</th><th>الحالة</th><th>إجراءات سريعة</th></tr>
+            </thead>
+            <tbody id="orders-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 2: SERVICES CRUD & PRICING -->
+      <section id="pane-services" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+          <input id="srv-q" type="text" placeholder="ابحث في الخدمات..." oninput="renderServicesTable()" style="flex:1;min-width:240px;padding:10px 14px;border-radius:6px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font-family:inherit;">
+          <button type="button" class="btn btn-primary" onclick="openServiceEditor(null)">+ إضافة خدمة جديدة</button>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>القسم</th><th>اسم الخدمة</th><th>السعر السريع (ج.م)</th><th>المدة</th><th>الحالة</th><th>التحكم</th></tr>
+            </thead>
+            <tbody id="services-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 3: CUSTOMERS -->
+      <section id="pane-customers" style="display:none;">
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>#</th><th>الاسم</th><th>رقم الواتساب</th><th>البريد</th><th>طريقة الدخول</th><th>تاريخ التسجيل</th><th>تواصل</th></tr>
+            </thead>
+            <tbody id="customers-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Generic Modal (Order Detail / Service Editor) -->
+  <div class="modal-backdrop" id="adm-modal" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div><div class="srv-dept" id="am-sub"></div><h2 id="am-title"></h2></div>
+        <button type="button" class="modal-close" onclick="closeModal()">×</button>
+      </div>
+      <div class="modal-body" id="am-body"></div>
+    </div>
+  </div>
+
+  <script>
+    let PIN = '';
+    let ORDERS = [], SERVICES = [], CUSTOMERS = [];
+    const ST_MAP = { pending: 'قيد المراجعة', in_progress: 'جاري التنفيذ', completed: 'تم التنفيذ', rejected: 'مرفوض' };
+    const CAT_OPTS = [
+      ['military', 'التجنيد والتعبئة'],
+      ['digital_egypt', 'مصر الرقمية والأحوال المدنية'],
+      ['moi_traffic', 'المرور والداخلية والشهر العقاري'],
+      ['student', 'الخدمات الطلابية والتنسيق'],
+      ['bills', 'الإنترنت والرصيد والفواتير'],
+      ['games', 'شحن الألعاب والبطاقات']
+    ];
+
+    function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+    function closeModal() { document.getElementById('adm-modal').classList.remove('open'); }
+    function switchTab(t) {
+      ['orders','services','customers'].forEach(k => {
+        document.getElementById('pane-' + k).style.display = k === t ? 'block' : 'none';
+        document.getElementById('tbtn-' + k).classList.toggle('active', k === t);
+      });
+    }
+
+    async function admApi(url, opts = {}) {
+      const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+      if (PIN) headers['X-Admin-Pin'] = PIN;
+      return window.FOX_API(url, { ...opts, headers });
+    }
+
+    async function doLogin() {
+      const pin = document.getElementById('pin-input').value.trim();
+      const { ok } = await window.FOX_API('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin }) });
+      if (!ok) { document.getElementById('login-err').textContent = 'الرمز السري غير صحيح'; return; }
+      PIN = pin;
+      document.getElementById('login-card').style.display = 'none';
+      document.getElementById('adm-app').style.display = 'block';
+      document.getElementById('adm-header-actions').style.display = 'flex';
+      refreshAll();
+    }
+
+    async function refreshAll() {
+      const [oRes, sRes, cRes] = await Promise.all([
+        admApi('/api/admin/orders').then(r => r.data),
+        admApi('/api/admin/services').then(r => r.data),
+        admApi('/api/admin/customers').then(r => r.data),
+      ]);
+      ORDERS = oRes.orders || [];
+      SERVICES = sRes.services || [];
+      CUSTOMERS = cRes.customers || [];
+
+      document.getElementById('k-wait').textContent = oRes.stats?.waiting || 0;
+      document.getElementById('k-done').textContent = oRes.stats?.completed || 0;
+      document.getElementById('k-total').textContent = oRes.stats?.total || 0;
+      document.getElementById('k-rev').textContent = (oRes.stats?.revenue || 0) + ' ج.م';
+      document.getElementById('k-srvs').textContent = SERVICES.length;
+
+      renderOrdersTable();
+      renderServicesTable();
+      renderCustomersTable();
+    }
+
+    function renderOrdersTable() {
+      document.getElementById('orders-tbody').innerHTML = ORDERS.map(o => `
+        <tr>
+          <td class="num">${o.queuePosition > 0 ? `<strong style="color:var(--warning);">#${o.queuePosition}</strong>` : '—'}</td>
+          <td class="num"><strong>${esc(o.order_code)}</strong></td>
+          <td>${esc(o.service_name)}</td>
+          <td>${esc(o.customer_name)}</td>
+          <td class="num">${esc(o.customer_phone)}</td>
+          <td>${o.payment_method === 'vodafone_cash' ? 'فودافون كاش' : 'إنستاباي'}</td>
+          <td><span class="badge b-${o.status}">${ST_MAP[o.status] || o.status}</span></td>
+          <td style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-ghost" style="padding:5px 10px;font-size:12px;" onclick="openOrderDetail(${o.id})">عرض البيانات</button>
+            ${o.status !== 'completed' ? `<button type="button" class="btn btn-wa" style="padding:5px 10px;font-size:12px;" onclick="quickComplete(${o.id})">تم التنفيذ ✓</button>` : ''}
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="8" style="text-align:center;padding:28px;color:var(--text-muted);">لا توجد طلبات حتى الآن</td></tr>';
+    }
+
+    async function quickComplete(id) {
+      await admApi('/api/admin/orders/' + id, {
+        method: 'PUT',
+        body: JSON.stringify({ status: 'completed', admin_notes: 'تم تنفيذ الطلب بنجاح وإرسال الإيصال على واتساب' })
+      });
+      refreshAll();
+    }
+
+    window._CBUF = [];
+    function copyItem(idx, btn) {
+      navigator.clipboard.writeText(window._CBUF[idx]).then(() => {
+        const old = btn.textContent; btn.textContent = 'تم النسخ ✓';
+        setTimeout(() => { btn.textContent = old; }, 1100);
+      });
+    }
+
+    function openOrderDetail(id) {
+      const o = ORDERS.find(x => x.id === id); if (!o) return;
+      window._CBUF = [];
+      let fd = {}, atts = [];
+      try { fd = JSON.parse(o.form_data_json || '{}'); } catch {}
+      try { atts = JSON.parse(o.attachments_json || '[]'); } catch {}
+      document.getElementById('am-sub').textContent = `${o.order_code} • ${o.queuePosition > 0 ? 'الدور #' + o.queuePosition : 'منتهي'}`;
+      document.getElementById('am-title').textContent = o.service_name;
+
+      const rowsHtml = Object.entries(fd).map(([k, v]) => {
+        const idx = window._CBUF.push(String(v)) - 1;
+        return `<div class="kv-row"><div><small style="color:var(--text-muted);display:block;font-size:11.5px;">${esc(k)}</small><strong>${esc(v)}</strong></div><button type="button" class="copy-mini" onclick="copyItem(${idx},this)">نسخ</button></div>`;
+      }).join('');
+
+      const waUrl = `https://wa.me/2${o.customer_phone}?text=${encodeURIComponent(`السلام عليكم ${o.customer_name}، تم تحديث حالة طلبك (${o.order_code} — ${o.service_name}) على FOX Online`)}`;
+
+      document.getElementById('am-body').innerHTML = `
+        <div class="step-box">
+          <div class="step-title">بيانات الطلب (نسخ بضغطة واحدة)</div>
+          <div style="border:1px solid var(--border);border-radius:6px;overflow:hidden;">${rowsHtml}</div>
+        </div>
+        <div class="step-box">
+          <div class="step-title">إيصال التحويل والمرفقات</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+            <div class="img-card"><strong style="font-size:12px;color:var(--success);">صورة إيصال التحويل</strong><img src="${o.receipt_image}" onclick="window.open(this.src,'_blank')"></div>
+            ${atts.map(a => `<div class="img-card"><strong style="font-size:12px;">${esc(a.field)}</strong><img src="${a.dataUrl}" onclick="window.open(this.src,'_blank')"></div>`).join('')}
+          </div>
+        </div>
+        <div class="step-box">
+          <div class="form-grid">
+            <div class="field"><label>الحالة</label>
+              <select id="ed-st">
+                <option value="pending" ${o.status==='pending'?'selected':''}>قيد المراجعة</option>
+                <option value="in_progress" ${o.status==='in_progress'?'selected':''}>جاري التنفيذ</option>
+                <option value="completed" ${o.status==='completed'?'selected':''}>تم التنفيذ (ينتقل الطابور للتالي)</option>
+                <option value="rejected" ${o.status==='rejected'?'selected':''}>مرفوض</option>
+              </select>
+            </div>
+            <div class="field"><label>ملاحظة للعميل</label><input id="ed-note" value="${esc(o.admin_notes || '')}"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;gap:10px;margin-top:12px;flex-wrap:wrap;">
+            <div style="display:flex;gap:8px;">
+              <a href="${waUrl}" target="_blank" class="btn btn-wa">إشعار العميل واتساب</a>
+              <button type="button" class="btn btn-ghost" style="color:var(--danger);" onclick="delOrder(${o.id})">حذف</button>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="saveOrder(${o.id})">حفظ التحديث</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('adm-modal').classList.add('open');
+    }
+
+    async function saveOrder(id) {
+      await admApi('/api/admin/orders/' + id, {
+        method: 'PUT',
+        body: JSON.stringify({ status: document.getElementById('ed-st').value, admin_notes: document.getElementById('ed-note').value })
+      });
+      closeModal(); refreshAll();
+    }
+    async function delOrder(id) {
+      if (!confirm('حذف الطلب؟')) return;
+      await admApi('/api/admin/orders/' + id, { method: 'DELETE' });
+      closeModal(); refreshAll();
+    }
+
+    // ===== SERVICES CRUD & QUICK RE-PRICING =====
+    function renderServicesTable() {
+      const q = (document.getElementById('srv-q')?.value || '').trim().toLowerCase();
+      const list = SERVICES.filter(s => !q || (s.name + ' ' + s.dept_label).toLowerCase().includes(q));
+      document.getElementById('services-tbody').innerHTML = list.map(s => `
+        <tr>
+          <td style="color:var(--teal);font-weight:700;">${esc(s.dept_label)}</td>
+          <td><strong>${esc(s.name)}</strong></td>
+          <td>
+            <div style="display:flex;gap:5px;align-items:center;">
+              <input type="number" class="price-inp" id="pr-${esc(s.id)}" value="${s.fee}">
+              <button type="button" class="copy-mini" onclick="quickPrice('${esc(s.id)}',this)">حفظ</button>
+            </div>
+          </td>
+          <td>${esc(s.duration)}</td>
+          <td><span class="badge ${s.active?'b-completed':'b-rejected'}">${s.active ? 'ظاهرة بالموقع' : 'مخفية'}</span></td>
+          <td style="display:flex;gap:5px;">
+            <button type="button" class="copy-mini" onclick="openServiceEditor('${esc(s.id)}')">تعديل</button>
+            <button type="button" class="copy-mini" onclick="toggleService('${esc(s.id)}', ${s.active?0:1})">${s.active ? 'إخفاء' : 'إظهار'}</button>
+            <button type="button" class="copy-mini" style="color:var(--danger);" onclick="deleteService('${esc(s.id)}')">حذف</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function quickPrice(id, btn) {
+      const fee = Number(document.getElementById('pr-' + id).value || 0);
+      await admApi('/api/admin/services/' + encodeURIComponent(id), {
+        method: 'PUT',
+        body: JSON.stringify({ fee })
+      });
+      const old = btn.textContent; btn.textContent = 'تم ✓';
+      setTimeout(() => { btn.textContent = old; }, 1200);
+    }
+
+    async function toggleService(id, active) {
+      await admApi('/api/admin/services/' + encodeURIComponent(id), {
+        method: 'PUT',
+        body: JSON.stringify({ active })
+      });
+      refreshAll();
+    }
+
+    async function deleteService(id) {
+      if (!confirm('حذف هذه الخدمة نهائياً من الموقع؟')) return;
+      await admApi('/api/admin/services/' + encodeURIComponent(id), { method: 'DELETE' });
+      refreshAll();
+    }
+
+    function openServiceEditor(id) {
+      const s = id ? SERVICES.find(x => x.id === id) : null;
+      document.getElementById('am-sub').textContent = s ? 'تعديل خدمة حالية' : 'إضافة خدمة جديدة للموقع';
+      document.getElementById('am-title').textContent = s ? s.name : 'إنشاء خدمة جديدة';
+      const reqsText = (s?.requirements || []).join('\n');
+      const fieldsText = (s?.fields || []).map(f => `${f.label}|${f.type}`).join('\n');
+
+      document.getElementById('am-body').innerHTML = `
+        <form onsubmit="saveServiceForm(event, '${esc(id || '')}')">
+          <div class="form-grid">
+            <div class="field"><label>التصنيف</label>
+              <select id="se-cat">${CAT_OPTS.map(([v, l]) => `<option value="${v}" ${s?.category===v?'selected':''}>${l}</option>`).join('')}</select>
+            </div>
+            <div class="field"><label>اسم القسم الظاهر للعميل</label><input id="se-dept" required value="${esc(s?.dept_label || 'قسم الخدمات الإلكترونية')}"></div>
+            <div class="field full"><label>اسم الخدمة</label><input id="se-name" required value="${esc(s?.name || '')}" placeholder="مثال: استخراج شهادة تحركات أونلاين"></div>
+            <div class="field"><label>رسوم الخدمة (ج.م)</label><input id="se-fee" type="number" required value="${s?.fee ?? 50}"></div>
+            <div class="field"><label>مدة التنفيذ</label><input id="se-dur" required value="${esc(s?.duration || '15 – 30 دقيقة')}"></div>
+            <div class="field full"><label>وصف مختصر</label><textarea id="se-sum" rows="2">${esc(s?.summary || '')}</textarea></div>
+            <div class="field full"><label>المتطلبات (كل متطلب في سطر)</label><textarea id="se-reqs" rows="3" placeholder="الرقم القومي\nصورة البطاقة">${esc(reqsText)}</textarea></div>
+            <div class="field full"><label>الحقول الإلزامية (الصيغة: اسم الحقل|النوع — الأنواع: text, national_id, phone, date, number, textarea, file)</label>
+              <textarea id="se-fields" rows="4" placeholder="الاسم الرباعي|text\nالرقم القومي (14 رقم)|national_id\nصورة البطاقة|file">${esc(fieldsText)}</textarea>
+            </div>
+          </div>
+          <div style="margin-top:14px;text-align:left;">
+            <button type="submit" class="btn btn-primary" style="padding:11px 24px;">حفظ ونشر الخدمة فوراً</button>
+          </div>
+        </form>
+      `;
+      document.getElementById('adm-modal').classList.add('open');
+    }
+
+    async function saveServiceForm(e, id) {
+      e.preventDefault();
+      const requirements = document.getElementById('se-reqs').value.split('\n').map(x => x.trim()).filter(Boolean);
+      const fields = document.getElementById('se-fields').value.split('\n').map((line, i) => {
+        const [lbl, tp] = line.split('|').map(x => (x || '').trim());
+        if (!lbl) return null;
+        return { id: 'cf_' + i, label: lbl, type: tp || 'text', required: true };
+      }).filter(Boolean);
+
+      const payload = {
+        category: document.getElementById('se-cat').value,
+        dept_label: document.getElementById('se-dept').value.trim(),
+        name: document.getElementById('se-name').value.trim(),
+        fee: Number(document.getElementById('se-fee').value || 0),
+        duration: document.getElementById('se-dur').value.trim(),
+        summary: document.getElementById('se-sum').value.trim(),
+        requirements,
+        fields: fields.length ? fields : undefined,
+      };
+      const url = id ? '/api/admin/services/' + encodeURIComponent(id) : '/api/admin/services';
+      await admApi(url, { method: id ? 'PUT' : 'POST', body: JSON.stringify(payload) });
+      closeModal(); refreshAll();
+    }
+
+    function renderCustomersTable() {
+      document.getElementById('customers-tbody').innerHTML = CUSTOMERS.map((c, i) => `
+        <tr>
+          <td class="num">${i + 1}</td>
+          <td><strong>${esc(c.name)}</strong></td>
+          <td class="num">${esc(c.phone)}</td>
+          <td class="num">${esc(c.email || '—')}</td>
+          <td>${c.auth_provider === 'google' ? 'حساب جوجل' : 'موبايل وباسوورد'}</td>
+          <td class="num" style="font-size:12px;">${esc(c.created_at)}</td>
+          <td><a target="_blank" href="https://wa.me/2${esc(c.phone)}" class="btn btn-wa" style="padding:4px 10px;font-size:12px;">واتساب</a></td>
+        </tr>
+      `).join('') || '<tr><td colspan="7" style="text-align:center;padding:28px;color:var(--text-muted);">لا يوجد عملاء مسجلون بعد</td></tr>';
+    }
+  </script>
+</body>
+</html>
