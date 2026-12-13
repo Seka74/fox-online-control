@@ -65,12 +65,14 @@
         <div class="kpi"><small>إجمالي الطلبات</small><strong class="num" id="k-total">0</strong></div>
         <div class="kpi"><small>إجمالي الرسوم</small><strong class="num" style="color:var(--accent);" id="k-rev">0 ج.م</strong></div>
         <div class="kpi"><small>عدد الخدمات بالموقع</small><strong class="num" style="color:var(--teal);" id="k-srvs">0</strong></div>
+        <div class="kpi"><small>زيارات الموقع (اليوم / الكل)</small><strong class="num" style="color:#60A5FA;" id="k-visits">0 / 0</strong></div>
       </div>
 
       <div class="adm-tabs">
         <button type="button" class="cat-tab active" id="tbtn-orders" onclick="switchTab('orders')">طابور الطلبات والتنفيذ</button>
         <button type="button" class="cat-tab" id="tbtn-services" onclick="switchTab('services')">إدارة الخدمات والأسعار (إضافة / تعديل / حذف)</button>
         <button type="button" class="cat-tab" id="tbtn-customers" onclick="switchTab('customers')">العملاء المسجلين</button>
+        <button type="button" class="cat-tab" id="tbtn-visits" onclick="switchTab('visits')">إحصائيات الزوار والدخول</button>
       </div>
 
       <!-- TAB 1: ORDERS & QUEUE -->
@@ -112,6 +114,18 @@
           </table>
         </div>
       </section>
+
+      <!-- TAB 4: VISITOR ANALYTICS -->
+      <section id="pane-visits" style="display:none;">
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>التاريخ والوقت</th><th>نوع الجهاز</th><th>المدينة / المنطقة</th><th>IP</th><th>حجم الشاشة</th></tr>
+            </thead>
+            <tbody id="visits-tbody"></tbody>
+          </table>
+        </div>
+      </section>
     </div>
   </main>
 
@@ -128,7 +142,7 @@
 
   <script>
     let PIN = '';
-    let ORDERS = [], SERVICES = [], CUSTOMERS = [];
+    let ORDERS = [], SERVICES = [], CUSTOMERS = [], VISITS = [];
     const ST_MAP = { pending: 'قيد المراجعة', in_progress: 'جاري التنفيذ', completed: 'تم التنفيذ', rejected: 'مرفوض' };
     const CAT_OPTS = [
       ['military', 'التجنيد والتعبئة'],
@@ -142,7 +156,7 @@
     function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
     function closeModal() { document.getElementById('adm-modal').classList.remove('open'); }
     function switchTab(t) {
-      ['orders','services','customers'].forEach(k => {
+      ['orders','services','customers','visits'].forEach(k => {
         document.getElementById('pane-' + k).style.display = k === t ? 'block' : 'none';
         document.getElementById('tbtn-' + k).classList.toggle('active', k === t);
       });
@@ -166,24 +180,28 @@
     }
 
     async function refreshAll() {
-      const [oRes, sRes, cRes] = await Promise.all([
+      const [oRes, sRes, cRes, vRes] = await Promise.all([
         admApi('/api/admin/orders').then(r => r.data),
         admApi('/api/admin/services').then(r => r.data),
         admApi('/api/admin/customers').then(r => r.data),
+        admApi('/api/admin/visits').then(r => r.data),
       ]);
       ORDERS = oRes.orders || [];
       SERVICES = sRes.services || [];
       CUSTOMERS = cRes.customers || [];
+      VISITS = vRes.visits || [];
 
       document.getElementById('k-wait').textContent = oRes.stats?.waiting || 0;
       document.getElementById('k-done').textContent = oRes.stats?.completed || 0;
       document.getElementById('k-total').textContent = oRes.stats?.total || 0;
       document.getElementById('k-rev').textContent = (oRes.stats?.revenue || 0) + ' ج.م';
       document.getElementById('k-srvs').textContent = SERVICES.length;
+      document.getElementById('k-visits').textContent = `${vRes.todayVisits || 0} / ${vRes.totalVisits || 0}`;
 
       renderOrdersTable();
       renderServicesTable();
       renderCustomersTable();
+      renderVisitsTable();
     }
 
     function renderOrdersTable() {
@@ -401,6 +419,18 @@
           <td><a target="_blank" href="https://wa.me/2${esc(c.phone)}" class="btn btn-wa" style="padding:4px 10px;font-size:12px;">واتساب</a></td>
         </tr>
       `).join('') || '<tr><td colspan="7" style="text-align:center;padding:28px;color:var(--text-muted);">لا يوجد عملاء مسجلون بعد</td></tr>';
+    }
+
+    function renderVisitsTable() {
+      document.getElementById('visits-tbody').innerHTML = VISITS.map(v => `
+        <tr>
+          <td class="num" style="font-size:12px;">${esc(v.at)}</td>
+          <td><strong>${esc(v.device)}</strong></td>
+          <td>${esc(v.location || 'مصر')}</td>
+          <td class="num">${esc(v.ip || '—')}</td>
+          <td class="num" style="font-size:12px;">${esc(v.screen || '—')}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="5" style="text-align:center;padding:28px;color:var(--text-muted);">لا توجد زيارات مسجلة بعد</td></tr>';
     }
   </script>
 </body>
