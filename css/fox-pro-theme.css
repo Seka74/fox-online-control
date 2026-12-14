@@ -1,169 +1,91 @@
 /* ==========================================================================
-   FOX Pro Enterprise Tech Theme (v4.0)
-   Typography: IBM Plex Sans Arabic + Cairo + Inter + Space Grotesk (Big-Tech Standard)
-   Background: Subtle Architectural Dot-Grid + Faint Tech SVG Icons Watermark Layer
-   Colors: Ultra-Crisp High-Contrast Obsidian & Pure White with Signature FOX Orange
+   FOX Systems & Agency — Unified Flagship Editorial Theme v6.0
+   Typography: Alexandria (Display) + IBM Plex Sans Arabic (Body) + Plus Jakarta Sans (Numbers)
+   Refined Graphite (#0E1117) • FOX Vermilion (#D9480F) • Trust Emerald (#047857)
    ========================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Alexandria:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
 
 :root {
-  --bg: #080C14 !important;
-  --header-bg: rgba(11, 16, 27, 0.94) !important;
-  --surface: #0F1624 !important;
-  --surface-2: #162033 !important;
-  --border: #223047 !important;
-  --border-strong: #324563 !important;
-  --text: #FFFFFF !important;
-  --text-muted: #CBD5E1 !important;
-  --accent: #F97316 !important;
-  --accent-hover: #EA580C !important;
-  --teal: #14B8A6 !important;
-  --success: #10B981 !important;
-  --warning: #FBBF24 !important;
-  --danger: #F87171 !important;
+  --bg: #F6F7F9 !important;
+  --surface: #FFFFFF !important;
+  --surface-2: #F8FAFC !important;
+  --border: #E5E7EB !important;
+  --border-strong: #D1D5DB !important;
+  --text: #111827 !important;
+  --text-muted: #4B5563 !important;
+  --accent: #D9480F !important;
+  --accent-hover: #B83B0B !important;
+  --teal: #047857 !important;
+  --success: #047857 !important;
+  --wa: #15803D !important;
 }
 
-[data-theme="light"] {
-  --bg: #F8FAFC !important;
-  --header-bg: rgba(255, 255, 255, 0.96) !important;
-  --surface: #FFFFFF !important;
-  --surface-2: #F1F5F9 !important;
-  --border: #CBD5E1 !important;
-  --border-strong: #94A3B8 !important;
-  --text: #090D16 !important;
-  --text-muted: #334155 !important;
-  --accent: #EA580C !important;
-  --accent-hover: #C2410C !important;
-  --teal: #0F766E !important;
+[data-theme="dark"] {
+  --bg: #090C12 !important;
+  --surface: #111622 !important;
+  --surface-2: #171E2E !important;
+  --border: #1F2937 !important;
+  --border-strong: #334155 !important;
+  --text: #F8FAFC !important;
+  --text-muted: #94A3B8 !important;
+  --accent: #E8590C !important;
+  --accent-hover: #D9480F !important;
+  --teal: #10B981 !important;
+  --success: #10B981 !important;
 }
 
 html, body {
-  font-family: 'IBM Plex Sans Arabic', 'Inter', system-ui, -apple-system, sans-serif !important;
+  font-family: 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
   background-color: var(--bg) !important;
   color: var(--text) !important;
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
 }
 
-h1, h2, h3, h4, .brand-title {
-  font-family: 'Cairo', 'Space Grotesk', 'IBM Plex Sans Arabic', sans-serif !important;
+h1, h2, h3, h4, .brand-title, .hero-title, .section-title {
+  font-family: 'Alexandria', 'Plus Jakarta Sans', sans-serif !important;
   letter-spacing: -0.015em;
-  color: var(--text);
 }
 
-.num, .font-mono, .price-now, .srv-fee, .stat-box strong, .kpi strong, .success-code {
-  font-family: 'Space Grotesk', 'Inter', monospace !important;
-  font-variant-numeric: tabular-nums lining-nums !important;
+.num, .price, .stat-num, [data-num] {
+  font-family: 'Plus Jakarta Sans', monospace !important;
+  font-variant-numeric: tabular-nums !important;
+  direction: ltr;
+  unicode-bidi: embed;
 }
 
-/* Subtle Architectural Dot-Grid + Tech Icons Background Canvas (Big-Tech Stripe/Vercel feel) */
-body {
-  position: relative;
-  background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px) !important;
-  background-size: 28px 28px !important;
-  background-attachment: fixed;
-}
-[data-theme="light"] body {
-  background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px) !important;
-}
+/* Remove gaudy AI background blobs / floating clutter */
+.fox-bg-icons, .bg-orb, .ai-glow, .mesh-glow { display: none !important; }
 
-#fox-bg-tech-icons {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  overflow: hidden;
-  opacity: 0.065;
-  color: #94A3B8;
+/* Crisp Editorial Header & Cards */
+header.topbar, .topbar, header.navbar, .navbar {
+  background: #0E1117 !important;
+  color: #F8FAFC !important;
+  border-bottom: 1px solid rgba(255,255,255,0.08) !important;
+  backdrop-filter: none !important;
 }
-[data-theme="light"] #fox-bg-tech-icons {
-  opacity: 0.055;
-  color: #0F172A;
+header.topbar a, header.topbar .brand-title, header.topbar .brand-sub,
+.navbar a, .navbar .brand-title {
+  color: #F8FAFC !important;
 }
-#fox-bg-tech-icons svg {
-  position: absolute;
-  stroke: currentColor;
-  fill: none;
-  stroke-width: 1.3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
+header.topbar .brand-sub { color: #94A3B8 !important; }
 
-/* Keep all page content cleanly above background icons */
-.topbar, .queue-ribbon, .promo-bar, .hero, main, .section, .footer {
-  position: relative;
-  z-index: 2;
-}
-.topbar { z-index: 50 !important; }
-.modal-backdrop, .modal-bg { z-index: 120 !important; }
-.drawer-bg { z-index: 110 !important; }
-.wa-float { z-index: 80 !important; }
-
-/* Crisp Elevated Cards & Sharp Hairline Highlights */
-.srv-card, .div-card, .prod-card, .pkg-card, .eco-card, .track-card, .audit-wrap, .why-card, .kpi, .tbl-wrap {
+.card, .svc-card, .pillar-card, .sys-card, .pkg-card, .kpi, .tbl-wrap, .modal-box {
   background: var(--surface) !important;
   border: 1px solid var(--border) !important;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 8px 24px rgba(0, 0, 0, 0.24) !important;
+  box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 4px 12px rgba(16,24,40,.03) !important;
 }
-[data-theme="light"] .srv-card,
-[data-theme="light"] .div-card,
-[data-theme="light"] .prod-card,
-[data-theme="light"] .pkg-card,
-[data-theme="light"] .eco-card,
-[data-theme="light"] .track-card,
-[data-theme="light"] .audit-wrap,
-[data-theme="light"] .why-card,
-[data-theme="light"] .kpi {
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.04) !important;
+[data-theme="dark"] .card, [data-theme="dark"] .svc-card, [data-theme="dark"] .pillar-card,
+[data-theme="dark"] .sys-card, [data-theme="dark"] .pkg-card, [data-theme="dark"] .kpi {
+  box-shadow: 0 4px 18px rgba(0,0,0,.35) !important;
 }
 
-.srv-card:hover, .div-card:hover, .prod-card:hover, .pkg-card:hover {
-  border-color: var(--accent) !important;
-  box-shadow: 0 12px 32px rgba(249, 115, 22, 0.12) !important;
-}
-
-.hero {
-  background: linear-gradient(180deg, rgba(15, 22, 36, 0.92) 0%, rgba(8, 12, 20, 0.85) 100%) !important;
-}
-[data-theme="light"] .hero {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 250, 252, 0.92) 100%) !important;
-}
-
-/* Sharper Buttons & High-Contrast Inputs */
-.btn-primary {
-  background: linear-gradient(180deg, #F97316 0%, #EA580C 100%) !important;
-  border-color: #EA580C !important;
+.btn-primary, .cta-primary {
+  background: var(--accent) !important;
   color: #FFFFFF !important;
-  font-weight: 700 !important;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.2) inset, 0 4px 12px rgba(234, 88, 12, 0.28);
+  border-color: var(--accent) !important;
+  box-shadow: none !important;
 }
-.btn-primary:hover {
-  background: linear-gradient(180deg, #FB923C 0%, #EA580C 100%) !important;
+.btn-primary:hover, .cta-primary:hover {
+  background: var(--accent-hover) !important;
+  border-color: var(--accent-hover) !important;
 }
-.btn-ghost {
-  background: var(--surface-2) !important;
-  color: var(--text) !important;
-  border-color: var(--border-strong) !important;
-}
-
-input, select, textarea {
-  color: var(--text) !important;
-  font-weight: 500;
-}
-input::placeholder, textarea::placeholder {
-  color: #94A3B8 !important;
-  opacity: 0.85;
-}
-[data-theme="light"] input::placeholder, [data-theme="light"] textarea::placeholder {
-  color: #64748B !important;
-}
-
-/* Custom FOX Scrollbars */
-*::-webkit-scrollbar { width: 9px; height: 9px; }
-*::-webkit-scrollbar-track { background: var(--bg); }
-*::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
-  border-radius: 999px;
-  border: 2px solid var(--bg);
-}
-*::-webkit-scrollbar-thumb:hover { background: var(--accent); }
